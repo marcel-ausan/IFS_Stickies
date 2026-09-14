@@ -5,7 +5,7 @@ Two Application Configuration Packages. **The order matters and they cannot be c
 | # | Package | Contains |
 |---|---|---|
 | 1 | `IFS-STICKY-NOTES-LU.zip` | The `CStickyNotes` custom LU, its projection and projection config, and the `StickyNotes` Aurena page group |
-| 2 | `IFS-STICKY-NOTE-EVENT.zip` | The `C_STICKY_NOTE_NOTIFY` custom event and its e-mail action |
+| 2 | `IFS-STICKY-NOTE-EVENT.zip` | The `C_STICKY_NOTE_NOTIFY` custom event and its two actions: e-mail, and a Stream message inside IFS |
 
 Free to use. No licence key, no activation, nothing phones home.
 
@@ -85,16 +85,17 @@ This is optional: the extension does not use that page, and notes appear on reco
 either way. If users cannot see the entry after publishing, check the permission set from
 the previous section also covers the page.
 
-## How the e-mail fires
+## How the notifications fire
 
-Worth understanding before changing anything.
+Worth understanding before changing anything. One event, two actions; both fire on the same
+change and both go to the same people.
 
 **The event** (`C_STICKY_NOTE_NOTIFY`) is AFTER-MODIFY only — not insert, not delete —
 with `MODIFIED_ATTRIBUTES = CF$_NOTIFYTO`. So it fires **only when `Cf_Notifyto` changes**.
 Ordinary note edits never write that column, which is why typing in a note does not e-mail
 anybody.
 
-**The action** adds the condition `CF$_NOTIFYTO != null`, and sends:
+**Action 0 — E-Mail** adds the condition `CF$_NOTIFYTO != null`, and sends:
 
 ```
 $TO      = &NEW:CF$_NOTIFYTO
@@ -103,8 +104,30 @@ $MESSAGE = &NEW:CF$_NOTIFYBODY
 $SENDER  = EDI_MAIL_SENDER
 ```
 
-The extension composes the subject and body — including the deep link back to the record —
-so wording changes never require touching IFS.
+**Action 1 — Stream message** has the same condition, and puts a message in the recipient's
+IFS stream (the bell) for people who would rather not rely on e-mail:
+
+```
+$FROM    = &NEW:CF$_UPDATEDBY
+$TO      = &NEW:CF$_NOTIFYTO
+$HEADER  = &NEW:CF$_NOTIFYSUBJECT
+$BODY    = &NEW:CF$_NOTETEXT
+$URL     = &NEW:CF$_PAGEURL
+```
+
+Three things about the Stream action are deliberate and come from how
+`Fnd_Stream_API.Create_Event_Action_Streams` works:
+
+- **The link is a field, not markup.** `$URL` lands in the stream row's `WebUrl`, which is
+  what makes the item clickable. There is no anchor in the body — put one there and the
+  reader sees the tags.
+- **`$BODY` is the note text, not `CF$_NOTIFYBODY`.** The e-mail body is HTML; the stream
+  shows plain text.
+- **It arrives as a General stream item, not a Notification.** The stream type is hardcoded
+  for event actions and cannot be changed from configuration.
+
+The extension composes the subject, the e-mail body and the page URL — so wording changes
+never require touching IFS, and the Stream action needed no extension change at all.
 
 Two things to know:
 
