@@ -134,11 +134,16 @@ Two things to know:
 - **`Cf_Notifytrigger` is written by the extension but not used by this event.** It carries
   a fresh timestamp per send and is a ready-made hook if you ever want the event keyed on
   something that always changes. Harmless as it stands.
-- **Because the event keys on `Cf_Notifyto` *changing*, two consecutive sends with an
-  identical recipient list would not fire.** The extension prevents that from the other
-  side: `Cf_Notifiedto` accumulates everyone already told, and a notified person never
-  becomes pending again. The two mechanisms are complementary — don't remove one on the
-  grounds that the other exists.
+- **`Cf_Notifyto` always carries exactly one user id.** Tagging three people produces
+  three writes, so the event fires three times and each action runs once per person. This is
+  not an accident: the E-Mail action splits recipients on `;` and the Stream action on `,`,
+  so any joined list breaks one of them — a comma list fails the mail outright with
+  *Mail address 'To' field is not specified*. It also means a recipient with no e-mail
+  address on their IFS user fails only their own mail, not everyone's.
+- **Because the event keys on `Cf_Notifyto` *changing*, two consecutive sends to the same
+  person would not fire.** The extension prevents that from the other side: `Cf_Notifiedto`
+  accumulates everyone already told, and a notified person never becomes pending again. The
+  two mechanisms are complementary — don't remove one on the grounds that the other exists.
 
 **The body is HTML.** If recipients see literal `<p>` tags, this environment is sending the
 action as plain text; say so and the extension will emit plain text instead.

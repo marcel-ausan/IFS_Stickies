@@ -342,24 +342,56 @@ window.SN = window.SN || {};
      * because it is now an explicit button, the user sees the error and can
      * press it again.
      */
+    /*
+     * ONE WRITE PER RECIPIENT — never a joined list in Cf_Notifyto.
+     *
+     * The event has two actions and they disagree about separators. The E-Mail
+     * action ends in the CLOB overload of Command_SYS.Mail, whose
+     * Convert_Fnd_User_To_Mail___ tokenises on ';'. So "A,B" is one token, is
+     * looked up as a user called "A,B", resolves to no address, and the whole
+     * mail fails with "Mail address 'To' field is not specified" — found the
+     * first time two people were tagged at once. The Stream action's
+     * Create_Event_Action_Streams tokenises on ','. No one string satisfies both.
+     * (Command_SYS does have a comma-splitting Tokenize___, in an overload event
+     * actions never reach; that is where the earlier "tokenises on comma" came
+     * from.)
+     *
+     * A single id needs no separator. Each write changes Cf_Notifyto, so the
+     * event fires once per person, which also means a recipient with a bad
+     * address fails one mail instead of everyone's. Cf_Notifiedto grows write by
+     * write, so a failure part-way leaves an accurate record of who was told —
+     * and the thrown error carries that list so the caller can show it.
+     */
     async notifyMentions(objkey, userIds, note) {
       const list = (Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean);
       if (!list.length) return null;
 
-      const already = (note && note.notifiedUserIds) || [];
-      const union = Array.from(new Set([...already, ...list]));
       const msg = store.buildMessage(note || {}, list);
+      let told = [...((note && note.notifiedUserIds) || [])];
+      const notified = [];
 
-      const row = await patchRow(objkey, {
-        [F.notifyTo]: list.join(','), // Command_SYS.Mail tokenises on comma
-        [F.notifiedTo]: union.join(','),
-        [F.notifySubject]: msg.subject,
-        [F.notifyBody]: msg.body,
-        [F.notifyTrigger]: new Date().toISOString()
-      });
-      if (row && row[F.key]) rememberEtag(row);
+      for (const userId of list) {
+        const next = told.includes(userId) ? told : [...told, userId];
+        try {
+          const row = await patchRow(objkey, {
+            [F.notifyTo]: userId,
+            [F.notifiedTo]: next.join(','),
+            [F.notifySubject]: msg.subject,
+            [F.notifyBody]: msg.body,
+            [F.notifyTrigger]: new Date().toISOString()
+          });
+          if (row && row[F.key]) rememberEtag(row);
+        } catch (err) {
+          err.notified = notified;
+          err.notifiedUserIds = told;
+          err.failedUserId = userId;
+          throw err;
+        }
+        told = next;
+        notified.push(userId);
+      }
 
-      return { notified: list, notifiedUserIds: union };
+      return { notified, notifiedUserIds: told };
     },
 
     /*

@@ -205,10 +205,21 @@ const LIVE_ROW = {
 
   // Fresh note, nobody notified yet — the rest of the assertions read this send.
   delete note.notifiedUserIds;
+  const sendStart = calls.length;
   await store.notifyMentions('NEWKEY1', ['ARC-A', 'ARC-B'], note);
   nb = lastBody();
   check('notify PATCHes the row (no action, no PL/SQL)', calls.at(-1).opts.method === 'PATCH');
-  check('notify comma-joins recipients', nb.Cf_Notifyto === 'ARC-A,ARC-B');
+  /*
+   * One PATCH per recipient, never a joined list. The E-Mail action tokenises
+   * Cf_Notifyto on ';' and the Stream action on ',' — a joined list satisfies at
+   * most one of them, and "A,B" fails the mail outright as an unknown user.
+   */
+  const sends = calls.slice(sendStart).filter((c) => c.opts.method === 'PATCH');
+  const firstSend = JSON.parse(sends[0].opts.body);
+  check('one PATCH per recipient', sends.length === 2, String(sends.length));
+  check('each write names one recipient, in order', firstSend.Cf_Notifyto === 'ARC-A' && nb.Cf_Notifyto === 'ARC-B');
+  check('Cf_Notifyto never carries a separator', sends.every((c) => !/[,;]/.test(JSON.parse(c.opts.body).Cf_Notifyto)));
+  check('Cf_Notifiedto grows write by write', firstSend.Cf_Notifiedto === 'ARC-A' && nb.Cf_Notifiedto === 'ARC-A,ARC-B', nb.Cf_Notifiedto);
   check('subject names the record without key syntax', nb.Cf_Notifysubject === 'You were mentioned on ActiveWorkOrder 1', nb.Cf_Notifysubject);
   // A composite key keeps every value, so the subject still identifies the row.
   // Sent on a copy so the notified-list bookkeeping below is left alone.
@@ -268,6 +279,23 @@ const LIVE_ROW = {
   let caught = null;
   try { await store.listNotes('rk'); } catch (e) { caught = e; }
   check('errors surface status + message', caught && caught.status === 403 && caught.message === 'no grant');
+
+  // A failure on the second recipient must not lose the first. The error says who
+  // was told, so the button does not re-arm for them and mail them twice.
+  nextResponse = () => ({ status: 200, body: { value: [] } });
+  let nth = 0;
+  nextResponse = (url, opts) => {
+    if (opts.method === 'PATCH') { nth += 1; if (nth === 2) return { status: 500, body: { error: { message: 'boom' } } }; }
+    return { status: 200, body: { value: [] } };
+  };
+  const partial = { id: 'PARTKEY', luName: 'LU', noteText: 'x', pageUrl: 'https://host/p' };
+  let perr = null;
+  try { await store.notifyMentions('PARTKEY', ['ARC-A', 'ARC-B', 'ARC-C'], partial); } catch (e) { perr = e; }
+  check('a mid-list failure throws', !!perr);
+  check('...naming who was told', perr && perr.notified.join(',') === 'ARC-A', perr && perr.notified.join(','));
+  check('...with the cumulative list as of the failure', perr && perr.notifiedUserIds.join(',') === 'ARC-A');
+  check('...and who failed', perr && perr.failedUserId === 'ARC-B');
+  nextResponse = () => ({ status: 200, body: { value: [] } });
 
   console.log(failed ? `\n${failed} FAILED` : '\nall passed');
   process.exit(failed ? 1 : 0);

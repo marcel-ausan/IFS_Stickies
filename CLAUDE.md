@@ -299,6 +299,22 @@ reloads and is shared between users, so two people editing the same note cannot
 double-notify. `Cf_Notifyto` holds only the current send, so adding one more person later
 does not re-mail the people already told.
 
+**`Cf_Notifyto` always holds exactly one user id — one PATCH per recipient, never a joined
+list.** The event's two actions disagree about separators. The E-Mail action ends in the
+CLOB overload of `Command_SYS.Mail`, whose `Convert_Fnd_User_To_Mail___` tokenises on `;`
+(`Command.plsql:1113`): `"A,B"` is one token, is looked up as a user called `A,B`, resolves
+to no address, and the whole mail fails with *Mail address 'To' field is not specified* —
+found the first time two people were tagged at once. The Stream action's
+`Create_Event_Action_Streams` tokenises on `,` (`FndStream.plsql:121`). No string satisfies
+both, and a single id needs neither. Do not "optimise" this back to one write: it would also
+make one recipient with a bad address fail everyone's mail. A failure part-way throws with
+`notified`, `notifiedUserIds` and `failedUserId` on the error, and content.js uses them so the
+button does not re-arm for people already told.
+
+(The comma-splitting `Tokenize___` at `Command.plsql:257` is real, but lives in an overload
+event actions never reach. That is where the earlier "tokenises on comma" note came from —
+follow the call chain from `Action_Mail` to the end before trusting any of it.)
+
 ### The hard constraint on e-mail
 
 **Nothing in IFS exposes `Command_SYS.Mail` over a projection** — verified: no `.plsvc` in

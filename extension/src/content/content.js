@@ -464,9 +464,17 @@
         setTimeout(() => { sending = false; refreshNotify(); }, 1500);
       } catch (err) {
         sending = false;
+        // Recipients are written one at a time, so some may already be told.
+        // Take the store's word for who, or the button re-arms for all of them
+        // and the next press mails those people twice.
+        if (err && err.notifiedUserIds) note.notifiedUserIds = err.notifiedUserIds;
         refreshNotify();
         console.warn('[sticky] notify failed', err);
-        alert('Sticky Notes: could not notify.\n' + err.message + '\n\nThe note itself is saved.');
+        const done = (err && err.notified && err.notified.length)
+          ? '\n\nAlready notified: ' + err.notified.join(', ') + '.'
+          : '';
+        const who = (err && err.failedUserId) ? ' ' + err.failedUserId : '';
+        alert('Sticky Notes: could not notify' + who + '.\n' + err.message + done + '\n\nThe note itself is saved.');
       }
     });
     note._refreshNotify = refreshNotify; // appended to the footer row below
