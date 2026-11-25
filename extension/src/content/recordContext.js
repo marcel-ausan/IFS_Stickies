@@ -43,8 +43,60 @@ window.SN = window.SN || {};
     }
   }
 
+  /*
+   * Cf_Recordkey and Cf_Keyref are String(500). Most keys are nowhere near that,
+   * but a tree page nests them — parent/Array(child)/Array(grandchild) — and each
+   * level repeats the whole parent key, so a node two or three levels into a
+   * Product Structure overflows the column and the note fails to save.
+   *
+   * A key that fits is stored VERBATIM, exactly as before, so no existing note
+   * moves. Only a key that could never have been stored is replaced, by a
+   * readable prefix plus a hash of the full key.
+   *
+   * Everything here is frozen once a note has been saved under it: KEY_MAX, the
+   * prefix length, the '~' separator and the hash itself. Changing any of them
+   * orphans the notes on those long-key records.
+   *
+   * The short form is cut well under 500 (KEY_SHORT) in case the column counts
+   * bytes rather than characters and the key holds non-ASCII text.
+   */
+  const KEY_MAX = 500;
+  const KEY_SHORT = 300;
+
+  // Two FNV-1a 32-bit passes with different seeds -> 16 hex chars. Not
+  // cryptographic; it only has to tell apart records under the same prefix.
+  function hash16(s) {
+    let a = 0x811c9dc5;
+    let b = 0x01000193;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      a = Math.imul(a ^ c, 0x01000193);
+      b = Math.imul(b ^ c, 0x85ebca6b);
+    }
+    const hex = (n) => (n >>> 0).toString(16).padStart(8, '0');
+    return hex(a) + hex(b);
+  }
+
+  function fitKey(key) {
+    if (key.length <= KEY_MAX) return key;
+    const tail = '~' + hash16(key);
+    return key.slice(0, KEY_SHORT - tail.length) + tail;
+  }
+
+  // Display-only, so a plain cut is enough.
+  function clip(s) {
+    return s.length <= KEY_MAX ? s : s.slice(0, KEY_MAX - 3) + '...';
+  }
+
   function parse() {
-    const result = { luName: '', keyRef: '', recordKey: '', label: '', isRecord: false };
+    const result = parseRaw();
+    result.recordKey = fitKey(result.recordKey);
+    result.keyRef = clip(result.keyRef);
+    return result;
+  }
+
+  function parseRaw() {
+    const result ={ luName: '', keyRef: '', recordKey: '', label: '', isRecord: false };
 
     // Page segment + inline assignments: /page/<client>/<page>;<assignments>
     const pageMatch = location.pathname.match(/\/page\/([^/]+)\/([^/;?#]+)(;[^?#]*)?/);
@@ -116,5 +168,30 @@ window.SN = window.SN || {};
     return result;
   }
 
-  SN.context = { parse };
+  /*
+   * Should the button and notes appear on this page at all?
+   *
+   * This used to be "the page is called Form", which is the name Aurena gives
+   * most record pages (CustomerOrder/Form, PurchaseOrder/Form) but by no means
+   * all of them: Lead, Product Structure and Configuration Structure are record
+   * pages under other names (custom page names, tree pages), and the notes
+   * simply never appeared there.
+   *
+   * What actually marks a record page is the `record=` assignment, so that is
+   * the test now, whatever the page is called. `/Form` stays as a second way in
+   * because a Form page showed the button before a record was selected, and
+   * taking that away would be a regression for the pages that already worked.
+   *
+   * Deliberately NOT accepted: a bare `$filter`. List pages carry one for every
+   * search, and a filter is a query, not a record.
+   */
+  function isRecordPage() {
+    const m = location.pathname.match(/\/page\/[^/]+\/([^/;?#]+)/);
+    if (!m) return false;
+    if (decode(m[1]) === 'Form') return true;
+    const rec = location.href.match(/[;&?]record=([^;?#&]*)/);
+    return !!(rec && decodeRecordParam(rec[1]));
+  }
+
+  SN.context = { parse, isRecordPage };
 })(window.SN);

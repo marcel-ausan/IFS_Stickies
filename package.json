@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Shared sticky notes on any IFS Cloud record. Free and open source — every note is stored in your own IFS, never on our servers.",
   "scripts": {
-    "test:ifs": "node test/ifsStore.test.js"
+    "test:ifs": "node test/ifsStore.test.js",
+    "test:context": "node test/recordContext.test.js"
   },
   "license": "MIT",
   "author": "Marcel Ausan"

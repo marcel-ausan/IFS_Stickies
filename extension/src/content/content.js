@@ -790,15 +790,11 @@
 
   // --- record loading ------------------------------------------------------
 
-  // Only show the button + notes on a record Form page (URL path /page/<x>/Form…).
-  function isFormPage() {
-    return /\/page\/[^/]+\/Form\b/.test(location.pathname);
-  }
-
-  // Show on Form pages, hide everywhere else (home, lobbies, lists). Runs on every
-  // SPA navigation so it follows route changes without a full page reload.
+  // Show on record pages, hide everywhere else (home, lobbies, lists). What counts
+  // as a record page lives in recordContext.js. Runs on every SPA navigation so it
+  // follows route changes without a full page reload.
   function onNavigate() {
-    if (isFormPage()) {
+    if (SN.context.isRecordPage()) {
       host.style.display = '';
       loadForCurrentRecord();
     } else {
@@ -960,7 +956,7 @@
     if (stored.snFabPos) placeFab(stored.snFabPos.x, stored.snFabPos.y);
     else placeFab((window.innerWidth - FAB_SIZE) / 2, 54);
 
-    onNavigate(); // show + load only if we're already on a Form page
+    onNavigate(); // show + load only if we're already on a record page
     watchUrl();
   }
 

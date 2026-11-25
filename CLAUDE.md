@@ -153,6 +153,17 @@ Fallback for pages with no `record=`: harvest `key=value` from inline assignment
 
 `recordKey` is the binding key; `luName`/`keyRef` are best-effort display extras.
 
+**Tree pages bind per node, with nested keys.** On Product Structure, clicking a child
+node changes the page name (`ProdStructureHeadPage` → `ProdStructAlternatePage`) and turns
+`record=` into `parent/SomeArray(child)`; `treeviewrec=` stays on the root and is ignored.
+So a note on the head does not show on its alternates.
+
+**Keys over 500 characters are shortened, and the short form is frozen.** Each nesting
+level repeats the whole parent key (327 chars at the second level), and `Cf_Recordkey` is
+String(500). `fitKey()` stores a key that fits verbatim — so nothing already saved moves —
+and replaces a longer one with a 300-char `prefix~hash16`. The threshold, the lengths, the
+`~` and the hash must never change; a test pins the exact output.
+
 **If notes stop binding to records after an IFS upgrade, look here first.** Changing the
 recordKey scheme orphans existing notes — they stay in IFS under the old key.
 
@@ -416,9 +427,15 @@ mismatch and a confusing 400.
 
 ## UI behaviour notes
 
-- **Only shown on record Form pages.** The button + notes appear only when the URL path
-  matches `/page/<x>/Form` (`isFormPage()`); elsewhere the shadow host is `display:none`.
-  Gating is at **runtime**, re-evaluated on every SPA navigation via `onNavigate()`, NOT
+- **Only shown on record pages.** The button + notes appear when the URL carries a
+  decodable `record=` on any `/page/<client>/<page>`, or the page is called `Form`
+  (`SN.context.isRecordPage()` in `recordContext.js`); elsewhere the shadow host is
+  `display:none`. It used to be `/Form` only, which silently excluded record pages under
+  other names — Lead, Product Structure, Configuration Structure (custom page names, tree
+  pages). A bare `$filter` is deliberately **not** enough: list pages carry one for every
+  search. So a non-Form page reached by a search that Aurena expresses as `$filter` rather
+  than `record=` still shows nothing — if a customer reports a missing page, get its URL
+  first. Gating is at **runtime**, re-evaluated on every SPA navigation via `onNavigate()`, NOT
   via the manifest match — the content script must stay loaded on all `/web/*` pages so it
   can detect navigating *onto* a Form page without a full reload.
 - **No on-screen toolbar.** The FAB carries a small **`+` button** that creates a note;
@@ -465,6 +482,7 @@ No build, no server.
 
 ```
 npm run test:ifs     # unit-tests ifsStore against a stub fetch
+npm run test:context # unit-tests record-page gating and the binding key
 npm run icons        # regenerate extension icons
 ```
 
