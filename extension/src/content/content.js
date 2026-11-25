@@ -945,6 +945,18 @@
     state.config = await SN.config.get();
 
     console.info('[sticky] store:', store.projection);
+
+    /*
+     * Clear out an overlay left behind by an earlier copy of the extension.
+     *
+     * window.__ifsStickyNotesLoaded only guards one isolated world. When the
+     * extension is reloaded, updated, or removed and reinstalled, the old
+     * content script dies but its host element stays in the page, and the new
+     * copy runs in a fresh world where the flag is unset. Granting access then
+     * injects into the open tab, and the page showed two buttons — one of them
+     * a corpse whose chrome.* calls no longer work.
+     */
+    document.querySelectorAll('#' + host.id).forEach((old) => old.remove());
     document.documentElement.appendChild(host);
 
     // Resolve the FND user; the token may be captured just after load, so also react
