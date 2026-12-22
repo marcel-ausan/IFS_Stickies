@@ -1,0 +1,18 @@
+{
+  "intro": "IFS Applications had sticky notes. IFS Cloud does not. IFS Sticky Notes is a free, open-source Chrome extension that brings them back.",
+  "johnCard": "John works in sales. Two of these inverters are promised to a customer, and the warehouse needs to know.",
+  "fab": "On every IFS Cloud record, the sticky-note button sits on the page.",
+  "newNote": "He adds a note to the part, and drags it where it covers nothing. The next person who opens the part reads it.",
+  "colour": "Any colour he likes. The note saves as he types, and it stays on this part.",
+  "mention": "To bring in a colleague, he types an at sign, and picks Anna from the IFS users.",
+  "notify": "Nothing is sent while he types. When the note says what he means, he presses Notify.",
+  "sent": "Anna is told by e-mail, and with a notification in IFS.",
+  "mail": "The e-mail says who mentioned her, and on which part. It quotes the note, and links straight back to the record.",
+  "annaCard": "Later that morning, Anna, in the warehouse, signs in to IFS.",
+  "bell": "The mention is waiting in her IFS notifications.",
+  "annaNote": "One click opens the part, and John's note is there, right where she needs it.",
+  "reply": "She answers on the same note. The note shows who changed it, and when.",
+  "ownIfs": "Notes are stored in your own IFS Cloud environment. No server, no tracking, no third party. Uninstall the extension, and the notes are still in IFS.",
+  "setup": "Your IFS administrator imports one configuration package. After that, each user switches the extension on for your IFS site.",
+  "end": "IFS Sticky Notes. Free, open source, and stored in your own IFS."
+}

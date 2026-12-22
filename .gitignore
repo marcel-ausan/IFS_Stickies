@@ -21,3 +21,8 @@ store-assets/_tile5.html
 store-assets/_zoom.*
 store-assets/source-capture-6.png
 store-assets/_tile6.html
+
+# Demo video: the recorder's frames, and the file naming the real environment's record and user (see scripts/demo-video/README.md)
+video/.frames/
+video/failed.png
+scripts/demo-video/mask.local.json

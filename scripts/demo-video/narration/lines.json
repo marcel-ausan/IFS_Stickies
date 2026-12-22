@@ -1,0 +1,66 @@
+{
+  "intro": {
+    "file": "01-intro.mp3",
+    "seconds": 9.56
+  },
+  "johnCard": {
+    "file": "02-johnCard.mp3",
+    "seconds": 6.03
+  },
+  "fab": {
+    "file": "03-fab.mp3",
+    "seconds": 4.52
+  },
+  "newNote": {
+    "file": "04-newNote.mp3",
+    "seconds": 6.19
+  },
+  "colour": {
+    "file": "05-colour.mp3",
+    "seconds": 4.99
+  },
+  "mention": {
+    "file": "06-mention.mp3",
+    "seconds": 5.41
+  },
+  "notify": {
+    "file": "07-notify.mp3",
+    "seconds": 5.49
+  },
+  "sent": {
+    "file": "08-sent.mp3",
+    "seconds": 4.28
+  },
+  "mail": {
+    "file": "09-mail.mp3",
+    "seconds": 6.43
+  },
+  "annaCard": {
+    "file": "10-annaCard.mp3",
+    "seconds": 4.6
+  },
+  "bell": {
+    "file": "11-bell.mp3",
+    "seconds": 3.16
+  },
+  "annaNote": {
+    "file": "12-annaNote.mp3",
+    "seconds": 4.6
+  },
+  "reply": {
+    "file": "13-reply.mp3",
+    "seconds": 4.44
+  },
+  "ownIfs": {
+    "file": "14-ownIfs.mp3",
+    "seconds": 10.03
+  },
+  "setup": {
+    "file": "15-setup.mp3",
+    "seconds": 8.59
+  },
+  "end": {
+    "file": "16-end.mp3",
+    "seconds": 5.49
+  }
+}
