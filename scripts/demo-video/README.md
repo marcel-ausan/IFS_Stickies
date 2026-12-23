@@ -106,4 +106,6 @@ thumbnail in the installed Chrome. Everything on it is drawn in the script.
 59-second 1080×1920 short from the demo video, starting at 0:20. It takes scene times from
 `video/.frames/frames.json` and `narration.json`, so record the demo first. The `SCENES` list in the script
 says which lines go in, the crop zoomed into the IFS window, and which silent parts play faster. Headline,
-captions and the link are drawn in Chrome. The Shorts and LinkedIn text is in `video/youtube.md`.
+captions and the link are drawn in Chrome. With `--linkedin` it renders `video/ifs-sticky-notes-linkedin.mp4` instead: 1080×1350 (4:5,
+LinkedIn's feed shape), with wider crops that show whole parts of the IFS window, so no label is cut at the edge.
+The Shorts and LinkedIn text is in `video/youtube.md`.
